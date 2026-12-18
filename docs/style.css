@@ -847,6 +847,10 @@ h1 {
   padding: 36px 0 44px;
 }
 
+.ref-col {
+  min-width: 0;
+}
+
 .ref-col h2 {
   margin: 0 0 14px;
   font-size: 1.04rem;
@@ -924,6 +928,7 @@ h1 {
 .snippet {
   margin: 0;
   padding: 14px 16px;
+  max-width: 100%;
   overflow-x: auto;
   border-radius: 9px;
   border: 1px solid var(--line-strong);
@@ -984,7 +989,7 @@ h1 {
   }
 
   .workbench {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .inspector {
@@ -1001,7 +1006,7 @@ h1 {
   }
 
   .reference {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 28px;
   }
 }
