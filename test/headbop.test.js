@@ -102,6 +102,21 @@ describe('choreography engine', () => {
     assert.equal(timeline[0].poses.length, 4);
   });
 
+  it('preserves exact integer-beat boundaries without wrapTime float drift', () => {
+    // At 150 BPM, t = 5.2s lands on exact beat 13.0 (step = 13 % 4 = 1 in pet style).
+    const petPose = computeHeadbopPoses({ style: 'pet', bpm: 150 }, 1, 5.2)[0];
+    assert.equal(petPose.beat, 13);
+    assert.ok(petPose.angle < 0, `expected negative pet tilt on beat 13, got ${petPose.angle}`);
+
+    // Negative timestamps wrap cleanly and non-finite inputs fall back to t = 0.
+    const negWrap = computeHeadbopPoses({ style: 'classic', bpm: 120 }, 1, -0.5)[0];
+    const posWrap = computeHeadbopPoses({ style: 'classic', bpm: 120 }, 1, 7.5)[0];
+    assert.ok(Math.abs(negWrap.y - posWrap.y) < 1e-9);
+    const nanPose = computeHeadbopPoses({ style: 'classic', bpm: 120 }, 1, Number.NaN)[0];
+    const zeroPose = computeHeadbopPoses({ style: 'classic', bpm: 120 }, 1, 0)[0];
+    assert.equal(nanPose.y, zeroPose.y);
+  });
+
   it('rejects invalid style or BPM inputs', () => {
     assert.throws(() => computeHeadbopPoses({ style: 'nonexistent' }, 1, 0), RangeError);
     assert.throws(() => computeHeadbopPoses({ style: 'classic', bpm: 0 }, 1, 0), RangeError);

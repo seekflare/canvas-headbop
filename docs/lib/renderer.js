@@ -12,6 +12,13 @@ import { computeWaveformPeaks, DEFAULT_SAMPLE_RATE, synthesizeBeatLoop } from '.
 const sinTau = (t) => Math.sin(TAU * t);
 const frac = (t) => t - Math.floor(t);
 
+function wrapTime(seconds, duration) {
+  if (!Number.isFinite(seconds)) return 0;
+  if (seconds >= 0 && seconds < duration) return seconds;
+  const wrapped = ((seconds % duration) + duration) % duration;
+  return wrapped >= duration ? 0 : wrapped;
+}
+
 function traceRoundedRect(ctx, x, y, w, h, r) {
   const radius = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
@@ -442,7 +449,7 @@ export function renderHeadbopFrame(canvas, seconds, options = {}, sprites = []) 
 
   const duration = options.duration ?? LOOP_DURATION;
   const bpm = options.bpm ?? 120;
-  const time = ((seconds % duration) + duration) % duration;
+  const time = wrapTime(seconds, duration);
   const beat = (time * bpm) / 60;
   const bg = resolveBackground(options.background ?? 'noir');
   const accents = options.accents ?? true;
@@ -625,29 +632,33 @@ export function mountHeadbopStage(canvas, initialOptions = {}) {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
 
-    if (!audioCtx) {
-      audioCtx = new AudioCtx({ sampleRate: state.sampleRate });
+    try {
+      if (!audioCtx) {
+        audioCtx = new AudioCtx();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+
+      const { samples } = ensureAudioSamples();
+      const buffer = audioCtx.createBuffer(1, samples.length, state.sampleRate);
+      buffer.copyToChannel(samples, 0);
+
+      const node = audioCtx.createBufferSource();
+      node.buffer = buffer;
+      node.loop = true;
+      node.loopStart = 0;
+      node.loopEnd = state.duration;
+      node.connect(audioCtx.destination);
+
+      const wrapped = wrapTime(offsetSec, state.duration);
+      node.start(0, wrapped);
+      audioSource = node;
+      audioStartWall = audioCtx.currentTime;
+      audioStartOffset = wrapped;
+    } catch {
+      stopAudioNode();
     }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
-
-    const { samples } = ensureAudioSamples();
-    const buffer = audioCtx.createBuffer(1, samples.length, state.sampleRate);
-    buffer.copyToChannel(samples, 0);
-
-    const node = audioCtx.createBufferSource();
-    node.buffer = buffer;
-    node.loop = true;
-    node.loopStart = 0;
-    node.loopEnd = state.duration;
-    node.connect(audioCtx.destination);
-
-    const wrapped = ((offsetSec % state.duration) + state.duration) % state.duration;
-    node.start(0, wrapped);
-    audioSource = node;
-    audioStartWall = audioCtx.currentTime;
-    audioStartOffset = wrapped;
   }
 
   function syncCanvasSize() {
@@ -774,8 +785,8 @@ export function mountHeadbopStage(canvas, initialOptions = {}) {
       return state.playing;
     },
     seek(seconds) {
-      if (destroyed) return;
-      state.time = ((seconds % state.duration) + state.duration) % state.duration;
+      if (destroyed || !Number.isFinite(seconds)) return;
+      state.time = wrapTime(seconds, state.duration);
       if (state.playing && !state.muted) {
         startAudioNode(state.time);
       }

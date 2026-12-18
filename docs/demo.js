@@ -121,7 +121,6 @@ function buildBeatPads() {
     btn.type = 'button';
     btn.className = 'beat-pad';
     if (i % 4 === 0) btn.classList.add('is-bar-start');
-    if (i >= 12) btn.classList.add('is-drop-zone');
     btn.dataset.step = String(i);
     btn.textContent = String(i + 1).padStart(2, '0');
     btn.title = `Jump to step ${i + 1} / 16`;
@@ -133,11 +132,14 @@ function buildBeatPads() {
   }
 }
 
-function updateRestMarkers(styleMeta) {
+function updateStepMarkers(styleMeta) {
   const rest = styleMeta.restWindow;
+  const dropStart = styleMeta.punchlineBeat;
   for (let i = 0; i < beatPads.length; i++) {
     const inRest = Boolean(rest && i + 0.5 >= rest[0] && i < rest[1]);
+    const inDrop = i >= dropStart;
     beatPads[i].classList.toggle('is-rest-zone', inRest);
+    beatPads[i].classList.toggle('is-drop-zone', inDrop);
   }
 }
 
@@ -379,7 +381,7 @@ for (const bg of STAGE_BACKGROUNDS) {
 function syncControls() {
   const st = stage.getState();
   updatePlaybackChrome(st);
-  updateRestMarkers(st.styleMeta);
+  updateStepMarkers(st.styleMeta);
   styleDesc.textContent = st.styleMeta.description;
   bpmReadout.textContent = `${st.bpm} BPM`;
   castReadout.textContent = String(st.castCount);

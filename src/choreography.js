@@ -17,7 +17,7 @@ export const HEADBOP_STYLES = Object.freeze({
     id: 'four',
     name: '4-Head Bop',
     shortName: '4-Head',
-    description: 'Four copies trade diagonal nods, shift into a four-corner cascade, then lock in together on beat 12.',
+    description: 'Four copies trade diagonal nods, shift into a four-corner cascade, then lock in together on Bar 4 (6.0s).',
     punchlineBeat: 12,
     restWindow: null,
   }),
@@ -33,7 +33,7 @@ export const HEADBOP_STYLES = Object.freeze({
     id: 'battle',
     name: 'Bop Battle',
     shortName: 'Battle',
-    description: 'Two sides trade alternating solos at shrinking intervals before jumping together at beat 12.',
+    description: 'Two sides trade alternating solos at shrinking intervals before jumping together on Bar 4 (6.0s).',
     punchlineBeat: 12,
     restWindow: null,
   }),
@@ -65,7 +65,7 @@ export const HEADBOP_STYLES = Object.freeze({
     id: 'serious',
     name: 'The Serious One',
     shortName: 'Serious',
-    description: 'The last cast member stays stone-still while the rest nod, then takes a double-time solo at beat 12.',
+    description: 'The last cast member stays stone-still while the rest nod, then takes a double-time solo on Bar 4 (6.0s).',
     punchlineBeat: 12,
     restWindow: Object.freeze([11, 12]),
   }),
@@ -81,7 +81,7 @@ export const HEADBOP_STYLES = Object.freeze({
     id: 'guest',
     name: 'Unexpected Guest',
     shortName: 'Guest',
-    description: 'Starts solo, then slides over as surprise cast members pop in on beats 4, 12, and 12.32.',
+    description: 'Starts solo, then slides over as surprise cast members pop in on Bar 2 (2.0s) and Bar 4 (6.0s).',
     punchlineBeat: 12,
     restWindow: Object.freeze([11, 12]),
   }),
@@ -89,7 +89,7 @@ export const HEADBOP_STYLES = Object.freeze({
     id: 'freeze',
     name: 'Freeze & Drop',
     shortName: 'Freeze',
-    description: 'Abrupt silent hold from beat 9.75 to 12 sets up an explosive double-time finale drop.',
+    description: 'An abrupt silent hold before Bar 4 sets up an explosive double-time finale drop at 6.0s.',
     punchlineBeat: 12,
     restWindow: Object.freeze([9.75, 12]),
   }),
@@ -114,7 +114,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 function wrapTime(seconds, duration) {
   if (!Number.isFinite(seconds)) return 0;
-  return ((seconds % duration) + duration) % duration;
+  if (seconds >= 0 && seconds < duration) return seconds;
+  const wrapped = ((seconds % duration) + duration) % duration;
+  return wrapped >= duration ? 0 : wrapped;
 }
 
 /**
