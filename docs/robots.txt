@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://seekflare.github.io/canvas-headbop/sitemap.xml

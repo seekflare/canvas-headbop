@@ -1,0 +1,56 @@
+{
+  "name": "canvas-headbop",
+  "version": "1.0.0",
+  "description": "Zero-dependency beat-synced 2D Canvas headbop choreography engine and pure-math procedural PCM beat synthesizer for browsers and Node.js.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    },
+    "./choreography": {
+      "types": "./src/choreography.d.ts",
+      "import": "./src/choreography.js"
+    },
+    "./synth": {
+      "types": "./src/synth.d.ts",
+      "import": "./src/synth.js"
+    }
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "canvas",
+    "headbop",
+    "animation",
+    "choreography",
+    "web-audio",
+    "pcm",
+    "synthesizer",
+    "beat-sync",
+    "zero-dependency",
+    "browser",
+    "nodejs"
+  ],
+  "author": "seekflare",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/seekflare/canvas-headbop.git"
+  },
+  "homepage": "https://seekflare.github.io/canvas-headbop/",
+  "bugs": {
+    "url": "https://github.com/seekflare/canvas-headbop/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

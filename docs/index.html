@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>canvas-headbop — Beat-Synced Canvas 2D Choreography &amp; Procedural PCM Synth</title>
+  <meta name="description" content="Zero-dependency beat-synced Canvas 2D headbop choreography engine and pure-math 48 kHz procedural PCM beat synthesizer for browsers and Node.js.">
+  <link rel="canonical" href="https://seekflare.github.io/canvas-headbop/">
+  <link rel="stylesheet" href="./style.css?v=1">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="./">
+        <span class="pulse-led" id="beat-led" aria-hidden="true"></span>
+        <span>canvas-headbop</span>
+      </a>
+      <nav class="nav" aria-label="Primary links">
+        <a href="https://github.com/seekflare/canvas-headbop">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="intro" aria-labelledby="page-title">
+      <div class="intro-copy">
+        <h1 id="page-title">Beat-Synced Headbop &amp; PCM Synth Engine</h1>
+        <p class="subtitle">11 deterministic 16-beat choreographies, damped-oscillator nod physics, and a zero-asset 48 kHz procedural synthesizer sharing one musical clock.</p>
+      </div>
+      <p class="origin-link">
+        Extracted from <a href="https://headboponline.com/">HeadBop Online</a>
+      </p>
+    </section>
+
+    <section class="workbench" aria-label="Interactive headbop choreography and PCM synthesizer workbench">
+      <div class="monitor-bay">
+        <div class="telemetry-bar">
+          <div class="telemetry-left">
+            <span class="telemetry-title" id="stage-style-name">The Serious One</span>
+            <span class="cue-tag" id="stage-cue">SETUP</span>
+          </div>
+          <div class="telemetry-readout" id="stage-clock" aria-live="off">BEAT 01 / 16 · 00.00s · 120 BPM</div>
+        </div>
+
+        <div class="stage-housing">
+          <div class="stage-frame">
+            <span class="tick tick-tl" aria-hidden="true"></span>
+            <span class="tick tick-tr" aria-hidden="true"></span>
+            <span class="tick tick-bl" aria-hidden="true"></span>
+            <span class="tick tick-br" aria-hidden="true"></span>
+            <canvas id="bop-stage" width="540" height="960" aria-label="Interactive 9:16 headbop animation stage. Click to play or pause."></canvas>
+            <button type="button" class="stage-hit" id="stage-hit" aria-label="Toggle playback">
+              <span class="stage-hint" id="stage-hint">Paused · Click stage to play</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sequencer-deck" aria-label="Synthesized PCM waveform and 16-beat step sequencer">
+          <div class="seq-head">
+            <span class="seq-label">Synthesized 48 kHz PCM · Drag to scrub</span>
+            <span class="seq-legend">
+              <span class="legend-item"><i class="dot-rest" aria-hidden="true"></i>Hold / Rest</span>
+              <span class="legend-item"><i class="dot-drop" aria-hidden="true"></i>Beat 12 Drop</span>
+            </span>
+          </div>
+
+          <div class="waveform-wrap" id="waveform-wrap" role="slider" tabindex="0" aria-label="Timeline scrubber" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0">
+            <canvas id="waveform-canvas" width="960" height="112" aria-hidden="true"></canvas>
+          </div>
+
+          <div class="beat-grid" id="beat-grid" role="group" aria-label="Jump to beat 1 through 16"></div>
+        </div>
+      </div>
+
+      <aside class="inspector" aria-label="Choreography and synthesizer controls">
+        <div class="group transport-group">
+          <div class="transport-row">
+            <button type="button" class="btn btn-primary" id="btn-play" aria-pressed="true">
+              <svg class="ico" id="ico-play" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4.2 3.2h2.6v9.6H4.2zm5 0h2.6v9.6H9.2z"/></svg>
+              <span id="play-label">Pause</span>
+            </button>
+            <button type="button" class="btn btn-audio" id="btn-audio" aria-pressed="false">
+              <svg class="ico" id="ico-audio" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2.5 6.2h2.4l3.3-2.9v9.4L4.9 9.8H2.5zm7.8.2 1.2-1.2 1.4 1.4 1.4-1.4 1.2 1.2-1.4 1.4 1.4 1.4-1.2 1.2-1.4-1.4-1.4 1.4-1.2-1.2 1.4-1.4z"/></svg>
+              <span id="audio-label">Sound Off</span>
+            </button>
+            <button type="button" class="btn btn-quiet" id="btn-wav" title="Download synthesized 48 kHz mono WAV loop">
+              <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M7.2 2.2h1.6v6.5l2.1-2.1 1.1 1.1L8 11.7 4 7.7l1.1-1.1 2.1 2.1zM2.5 12.6h11v1.4h-11z"/></svg>
+              <span>WAV</span>
+            </button>
+          </div>
+          <p class="transport-note" id="audio-note">Starts muted per browser policy. Click <strong>Sound Off</strong> to hear the synthesized beat.</p>
+        </div>
+
+        <div class="group">
+          <div class="group-head">
+            <span class="group-label">Choreography</span>
+            <span class="mono-val" id="style-count">11 moves</span>
+          </div>
+          <div class="style-grid" id="style-grid" role="group" aria-label="Headbop choreography styles"></div>
+          <p class="style-desc" id="style-desc"></p>
+        </div>
+
+        <div class="group">
+          <div class="group-head">
+            <span class="group-label">Tempo</span>
+            <span class="mono-val" id="bpm-readout">120 BPM</span>
+          </div>
+          <div class="segmented" id="bpm-grid" role="group" aria-label="Tempo presets"></div>
+
+          <div class="field-stack">
+            <div class="group-head compact">
+              <label class="group-label" for="track-select">Synthesizer Score</label>
+              <span class="mono-val">48 kHz mono</span>
+            </div>
+            <select class="select" id="track-select">
+              <option value="auto">Auto (Matched to move)</option>
+              <option value="pocket-pop">Pocket Pop (backing loop)</option>
+              <option value="bass-taxi">Bass Taxi (backing loop)</option>
+              <option value="sugar-rush">Sugar Rush (backing loop)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="split-row">
+            <div class="split-col">
+              <div class="group-head compact">
+                <span class="group-label">Cast</span>
+                <span class="mono-val" id="cast-readout">4</span>
+              </div>
+              <div class="segmented" id="cast-grid" role="group" aria-label="Number of cast sprites"></div>
+            </div>
+            <div class="split-col">
+              <div class="group-head compact">
+                <span class="group-label">Backdrop</span>
+                <span class="mono-val" id="bg-readout">Studio Ink</span>
+              </div>
+              <div class="swatch-row" id="swatch-row" role="group" aria-label="Stage backdrop"></div>
+            </div>
+          </div>
+
+          <div class="switch-list">
+            <label class="switch-row">
+              <span>Die-cut sticker border</span>
+              <input class="switch-input" id="toggle-sticker" type="checkbox" checked>
+            </label>
+            <label class="switch-row">
+              <span>Beat-reactive accents</span>
+              <input class="switch-input" id="toggle-accents" type="checkbox" checked>
+            </label>
+            <label class="switch-row">
+              <span>Mirror horizontal flip</span>
+              <input class="switch-input" id="toggle-flip" type="checkbox">
+            </label>
+          </div>
+        </div>
+
+        <details class="json-drawer" id="json-drawer">
+          <summary class="json-summary">
+            <span>Inspect live pose JSON</span>
+            <span class="chev" aria-hidden="true">›</span>
+          </summary>
+          <div class="json-body">
+            <div class="json-bar">
+              <span class="json-caption" id="json-caption">computeHeadbopPoses() snapshot</span>
+              <button type="button" class="btn-mini" id="copy-json">Copy</button>
+            </div>
+            <pre id="json-output"><code>// Initializing...</code></pre>
+          </div>
+        </details>
+      </aside>
+    </section>
+
+    <section class="reference" aria-label="Architecture notes and ESM usage">
+      <div class="ref-col">
+        <h2>How the shared clock works</h2>
+        <dl class="tech-list">
+          <div class="tech-item">
+            <dt>16-beat comedy pacing</dt>
+            <dd>Motion runs off two synchronized coordinates: beat time drives the damped-spring nod and squash-and-stretch impulse, while normalized 16-step phase keeps pauses, fakeouts, and beat-12 punchlines locked to the same bar at any tempo.</dd>
+          </div>
+          <div class="tech-item">
+            <dt>Zero-asset procedural synthesis</dt>
+            <dd>Drums, basslines, woodblocks, pizzicato strings, kazoo leads, whistles, and pitch glides are computed sample-by-sample into a deterministic <code>Float32Array</code> with soft-clipping RMS normalization—no MP3 or WAV files bundled.</dd>
+          </div>
+          <div class="tech-item">
+            <dt>Rotated safe-frame clamping &amp; outlines</dt>
+            <dd>Each sprite's rotated half-extent is bounded against the 9:16 viewport so wide leans never clip off-screen, while 24-angle radial alpha dilation builds crisp die-cut sticker borders on any transparent canvas.</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="ref-col">
+        <div class="code-head">
+          <h2>Minimal ESM usage</h2>
+          <div class="code-actions">
+            <div class="code-tabs" role="tablist" aria-label="Usage environment">
+              <button type="button" class="code-tab is-active" role="tab" aria-selected="true" data-tab="browser">Browser</button>
+              <button type="button" class="code-tab" role="tab" aria-selected="false" data-tab="node">Node.js</button>
+            </div>
+            <button type="button" class="btn-mini" id="copy-snippet">Copy</button>
+          </div>
+        </div>
+        <pre class="snippet" id="usage-snippet"><code></code></pre>
+
+        <p class="prod-foot">
+          Want to animate your own photos without writing code? This open-source engine is adapted from <a href="https://headboponline.com/">HeadBop Online</a>, which adds local face cutout, Tiny Dancer outfits, and free watermark-free MP4/WebM/GIF export right in your browser.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell footer-inner">
+      <span>MIT License · Zero dependencies · Browser Canvas 2D &amp; Node.js ESM</span>
+      <div class="footer-links">
+        <a href="https://github.com/seekflare/canvas-headbop">Source on GitHub</a>
+        <a href="https://seekflare.github.io/">All open-source demos</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>
